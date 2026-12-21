@@ -11,41 +11,57 @@ from backend.app.schemas.catalogue import (
     SearchRequest,
     SearchResponse,
     MenuRequest,
-    MenuResponse
+    MenuResponse,
 )
 
 from backend.app.services.catalogue import (
     search_restaurants,
     get_menu,
-    CatalogueNotFoundError
+    CatalogueNotFoundError,
 )
 
 
 router = APIRouter(
     prefix="/api/restaurants",
-    tags=["Catalogue"]
+    tags=["Catalogue"],
 )
 
 
-@router.get("", response_model=SearchResponse)
+@router.get(
+    "",
+    response_model=SearchResponse,
+)
 def search_endpoint(
     filters: Annotated[SearchRequest, Query()],
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
-    return search_restaurants(db, user, filters)
+    try:
+
+        return search_restaurants(
+            db,
+            user,
+            filters,
+        )
+
+    except CatalogueNotFoundError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from None
 
 
 @router.get(
     "/{restaurant_id}/menu",
-    response_model=MenuResponse
+    response_model=MenuResponse,
 )
 def menu_endpoint(
     restaurant_id: str,
     filters: Annotated[MenuRequest, Query()],
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
 
     try:
@@ -54,12 +70,12 @@ def menu_endpoint(
             db,
             user,
             restaurant_id,
-            filters
+            filters,
         )
 
-    except CatalogueNotFoundError:
+    except CatalogueNotFoundError as exc:
 
         raise HTTPException(
             status_code=404,
-            detail="Restaurant not found"
+            detail=str(exc),
         ) from None

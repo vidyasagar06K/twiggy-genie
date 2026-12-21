@@ -90,6 +90,11 @@ class SearchRequest(Constraints):
     limit: int = Field(default=10, ge=1, le=30)
     offset: int = Field(default=0, ge=0)
 
+    replace_dish_id: str | None = Field(
+        default=None,
+        pattern=r"^D\d{4}$"
+    )
+
 
 class MenuRequest(Constraints):
 
@@ -99,6 +104,11 @@ class MenuRequest(Constraints):
 
     limit: int = Field(default=25, ge=1, le=100)
     offset: int = Field(default=0, ge=0)
+
+    replace_dish_id: str | None = Field(
+        default=None,
+        pattern=r"^D\d{4}$"
+    )
 
 
 class ErrorInfo(BaseModel):
@@ -140,6 +150,7 @@ class RestaurantMatch(BaseModel):
     restaurant: RestaurantSummary
     matching_dishes: list[DishSummary]
     matching_dish_count: int
+    requires_cart_clear: bool = False
 
 
 class SearchResponse(BaseModel):
@@ -147,6 +158,7 @@ class SearchResponse(BaseModel):
     results: list[RestaurantMatch]
     total_matches: int
     applied_constraints: EffectiveConstraints
+    reserved_cart_total: int = 0
 
 
 class MenuDish(BaseModel):
@@ -161,3 +173,4 @@ class MenuResponse(BaseModel):
     restaurant: RestaurantSummary
     dishes: list[MenuDish]
     total_matches: int
+    requires_cart_clear: bool = False
