@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.app.api.catalogue import router as catalogue_router
+from backend.app.api.cart import router as cart_router
 
 app = FastAPI(
     title="Twiggy Genie API",
@@ -64,3 +65,4 @@ async def validation_error_handler(request, exc):
     )
 
 app.include_router(catalogue_router)
+app.include_router(cart_router)

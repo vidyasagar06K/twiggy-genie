@@ -156,3 +156,50 @@ def dish_violations(
         ))
 
     return violations
+def minimum_limit(first: int | None, second: int | None):
+
+    values = [
+        value
+        for value in (first, second)
+        if value is not None
+    ]
+
+    return min(values) if values else None
+
+
+def merge_cart_constraints(
+    previous: Constraints,
+    requested: Constraints | None
+) -> Constraints:
+
+    requested = requested or Constraints()
+
+    diets = [
+        diet
+        for diet in (previous.diet, requested.diet)
+        if diet is not None
+    ]
+
+    diet = (
+        min(diets, key=lambda value: DIET_PRIORITY[value])
+        if diets
+        else None
+    )
+
+    return Constraints(
+        diet=diet,
+        exclude_allergens=sorted(
+            set(previous.exclude_allergens)
+            | set(requested.exclude_allergens)
+        ),
+        max_total=minimum_limit(
+            previous.max_total,
+            requested.max_total
+        ),
+        max_eta_minutes=minimum_limit(
+            previous.max_eta_minutes,
+            requested.max_eta_minutes
+        ),
+        min_spice_level=requested.min_spice_level,
+        max_spice_level=requested.max_spice_level
+    )
