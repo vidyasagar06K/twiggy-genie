@@ -12,11 +12,25 @@ from fastapi.responses import JSONResponse
 from backend.app.api.catalogue import router as catalogue_router
 from backend.app.api.cart import router as cart_router
 from backend.app.api.orders import router as orders_router
+from contextlib import asynccontextmanager
+
+from backend.app.mcp_server import (
+    mcp,
+    mcp_http_app,
+)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    async with mcp.session_manager.run():
+
+        yield
 
 app = FastAPI(
     title="Twiggy Genie API",
     description="AI-powered food ordering platform",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan,
 )
 
 
@@ -68,3 +82,5 @@ async def validation_error_handler(request, exc):
 app.include_router(catalogue_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
+
+app.mount("/", mcp_http_app)
