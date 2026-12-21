@@ -42,6 +42,14 @@ from backend.app.genie.order_stream import (
     stream_order_updates
 )
 
+from backend.app.genie.preference_memory import (
+    get_preference_memory
+)
+
+from backend.app.schemas.preferences import (
+    PreferenceMemoryResponse
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +179,7 @@ def conversation_detail_endpoint(
         ) from None
 
 
-# New streaming chat endpoint.
+# Existing streaming chat endpoint.
 
 @router.post("/chat/stream")
 async def chat_stream_endpoint(
@@ -212,6 +220,9 @@ async def chat_stream_endpoint(
             "X-Accel-Buffering": "no"
         }
     )
+
+
+# Existing live order tracking endpoint.
 
 @router.get("/orders/{order_id}/stream")
 async def order_tracking_stream_endpoint(
@@ -269,4 +280,25 @@ async def order_tracking_stream_endpoint(
             "Cache-Control": "no-cache, no-store",
             "X-Accel-Buffering": "no"
         }
+    )
+
+
+# New preference memory endpoint.
+
+@router.get(
+    "/preferences",
+    response_model=PreferenceMemoryResponse
+)
+def preferences_endpoint(
+    response: Response,
+    user: User = Depends(get_current_user)
+) -> PreferenceMemoryResponse:
+
+    response.headers["Cache-Control"] = "no-store"
+
+    # Retrieve preferences only for the
+    # currently authenticated user.
+
+    return get_preference_memory(
+        user_id=user.id
     )

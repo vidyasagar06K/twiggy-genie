@@ -42,6 +42,10 @@ from backend.app.genie.checkout_commands import (
     execute_checkout_preview
 )
 
+from backend.app.genie.preference_memory import (
+    get_preference_memory
+)
+
 
 APPROVAL_MESSAGES = frozenset({
     "yes",
@@ -442,10 +446,24 @@ async def handle_chat(
                             # Process other natural-language
                             # requests using LangGraph.
 
+                            # Retrieve preference memory
+                            # belonging to the authenticated user.
+
+                            preferences = await run_in_threadpool(
+                                get_preference_memory,
+                                user_id
+                            )
+
+                            # Provide historical preferences
+                            # as context, not authorization.
+
                             result = await run_agent_turn(
                                 mcp=mcp,
                                 user_message=request.message,
-                                history=lease.history
+                                history=lease.history,
+                                preference_memory=preferences.model_dump(
+                                    mode="json"
+                                )
                             )
 
         # Prepare the persistent confirmation state.
