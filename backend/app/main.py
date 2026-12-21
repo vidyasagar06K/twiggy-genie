@@ -9,6 +9,8 @@ from backend.app.api.auth import router as auth_router
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from backend.app.api.catalogue import router as catalogue_router
+
 app = FastAPI(
     title="Twiggy Genie API",
     description="AI-powered food ordering platform",
@@ -60,3 +62,5 @@ async def validation_error_handler(request, exc):
             ]
         }
     )
+
+app.include_router(catalogue_router)
