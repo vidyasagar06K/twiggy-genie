@@ -36,6 +36,12 @@ from backend.app.schemas.genie import (
     ConversationDetailResponse
 )
 
+from backend.app.genie.order_stream import (
+    OrderStreamError,
+    fetch_tracking_snapshot,
+    stream_order_updates
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -199,6 +205,64 @@ async def chat_stream_endpoint(
             user_id=user.id,
             token=token.strip(),
             request=request
+        ),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-store",
+            "X-Accel-Buffering": "no"
+        }
+    )
+
+@router.get("/orders/{order_id}/stream")
+async def order_tracking_stream_endpoint(
+    order_id: UUID,
+    user: User = Depends(get_current_user),
+    authorization: str | None = Header(default=None)
+):
+
+    if not authorization:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required."
+        )
+
+    scheme, separator, token = authorization.partition(" ")
+
+    if (
+        scheme.lower() != "bearer"
+        or not separator
+        or not token.strip()
+    ):
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication credentials."
+        )
+
+    token = token.strip()
+
+    # Validate access before opening the stream.
+
+    try:
+
+        initial_snapshot = await fetch_tracking_snapshot(
+            token,
+            order_id
+        )
+
+    except OrderStreamError as error:
+
+        raise HTTPException(
+            status_code=error.status_code,
+            detail=str(error)
+        ) from None
+
+    return StreamingResponse(
+        stream_order_updates(
+            token=token,
+            order_id=order_id,
+            initial_snapshot=initial_snapshot
         ),
         media_type="text/event-stream",
         headers={
