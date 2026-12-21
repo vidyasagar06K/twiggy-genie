@@ -14,6 +14,8 @@ from backend.app.api.cart import router as cart_router
 from backend.app.api.orders import router as orders_router
 from contextlib import asynccontextmanager
 
+from backend.app.api.genie import router as genie_router
+
 from backend.app.mcp_server import (
     mcp,
     mcp_http_app,
@@ -82,5 +84,6 @@ async def validation_error_handler(request, exc):
 app.include_router(catalogue_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
+app.include_router(genie_router)
 
 app.mount("/", mcp_http_app)

@@ -24,6 +24,8 @@ class GenieSettings(BaseSettings):
         le=120
     )
 
+    genie_state_key: SecretStr | None = None
+
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env.genie",
         env_file_encoding="utf-8",
