@@ -11,10 +11,14 @@ from fastapi import (
     Response
 )
 
+from fastapi.responses import StreamingResponse
+
 from backend.app.auth.dependencies import get_current_user
 from backend.app.models import User
 
 from backend.app.genie.chat_service import handle_chat
+
+from backend.app.genie.streaming import stream_chat
 
 from backend.app.genie.conversation_store import (
     ConversationError
@@ -41,6 +45,8 @@ router = APIRouter(
     tags=["Genie"]
 )
 
+
+# Existing non-streaming chat endpoint.
 
 @router.post(
     "/chat",
@@ -104,6 +110,8 @@ async def chat_endpoint(
         ) from None
 
 
+# Existing conversation list endpoint.
+
 @router.get(
     "/conversations",
     response_model=ConversationListResponse
@@ -123,6 +131,8 @@ def conversations_endpoint(
         offset=offset
     )
 
+
+# Existing conversation detail endpoint.
 
 @router.get(
     "/conversations/{conversation_id}",
@@ -153,3 +163,46 @@ def conversation_detail_endpoint(
             status_code=error.status_code,
             detail=str(error)
         ) from None
+
+
+# New streaming chat endpoint.
+
+@router.post("/chat/stream")
+async def chat_stream_endpoint(
+    request: ChatRequest,
+    user: User = Depends(get_current_user),
+    authorization: str | None = Header(default=None)
+):
+
+    if not authorization:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required."
+        )
+
+    scheme, separator, token = authorization.partition(" ")
+
+    if (
+        scheme.lower() != "bearer"
+        or not separator
+        or not token.strip()
+    ):
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication credentials."
+        )
+
+    return StreamingResponse(
+        stream_chat(
+            user_id=user.id,
+            token=token.strip(),
+            request=request
+        ),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-store",
+            "X-Accel-Buffering": "no"
+        }
+    )

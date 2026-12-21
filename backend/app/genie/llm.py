@@ -3,6 +3,8 @@ from typing import Any
 
 import httpx
 
+from backend.app.genie.events import streaming_enabled
+
 from backend.app.genie.settings import (
     GenieSettings,
     get_genie_settings
@@ -48,6 +50,23 @@ class GenieLLM:
         tools: list[dict[str, Any]] | None = None
     ) -> LLMResponse:
 
+        # Use the streaming adapter when an active
+        # streaming event context is available.
+
+        if streaming_enabled():
+
+            from backend.app.genie.llm_stream import (
+                stream_completion
+            )
+
+            return await stream_completion(
+                settings=self.settings,
+                messages=messages,
+                tools=tools
+            )
+
+        # Existing non-streaming LLM implementation.
+
         url = (
             self.settings.genie_llm_base_url.rstrip("/")
             + "/chat/completions"
@@ -58,7 +77,10 @@ class GenieLLM:
         )
 
         if not api_key.strip():
-            raise LLMError("LLM API key is not configured.")
+
+            raise LLMError(
+                "LLM API key is not configured."
+            )
 
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -74,6 +96,7 @@ class GenieLLM:
         if tools:
 
             payload["tools"] = tools
+
             payload["tool_choice"] = "auto"
 
         try:
@@ -128,11 +151,15 @@ class GenieLLM:
 
             if not isinstance(message, dict):
 
-                raise TypeError("Invalid assistant message")
+                raise TypeError(
+                    "Invalid assistant message"
+                )
 
             if message.get("role") != "assistant":
 
-                raise ValueError("Invalid assistant role")
+                raise ValueError(
+                    "Invalid assistant role"
+                )
 
             return LLMResponse(
                 message=message,

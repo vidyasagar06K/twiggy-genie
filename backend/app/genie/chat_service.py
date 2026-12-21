@@ -19,6 +19,8 @@ from backend.app.genie.conversation_store import (
 
 from backend.app.genie.mcp_client import connect_genie_mcp
 
+from backend.app.genie.events import instrument_mcp
+
 from backend.app.genie.workflow import (
     AgentTurnResult,
     PendingPreview,
@@ -381,7 +383,12 @@ async def handle_chat(
 
             else:
 
-                async with connect_genie_mcp(token) as mcp:
+                async with connect_genie_mcp(token) as raw_mcp:
+
+                    # Enable live MCP trace events when
+                    # processing a streaming request.
+
+                    mcp = instrument_mcp(raw_mcp)
 
                     # Explicit human order confirmation.
 
@@ -391,6 +398,18 @@ async def handle_chat(
                             mcp,
                             lease,
                             cipher
+                        )
+
+                    # Controlled checkout preview.
+                    # This prevents explicit preview requests
+                    # from being interpreted as only view_cart.
+
+                    elif is_checkout_preview_request(
+                        request.message
+                    ):
+
+                        result = await execute_checkout_preview(
+                            mcp
                         )
 
                     else:
