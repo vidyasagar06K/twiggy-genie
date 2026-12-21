@@ -8,6 +8,11 @@ from backend.app.models.order import (
     OrderEvent,
 )
 
+from backend.app.models.conversation import (
+    Conversation,
+    ConversationMessage,
+)
+
 __all__ = [
     "Restaurant",
     "Dish",
@@ -18,4 +23,6 @@ __all__ = [
     "Order",
     "OrderItem",
     "OrderEvent",
+    "Conversation",
+    "ConversationMessage",
 ]
