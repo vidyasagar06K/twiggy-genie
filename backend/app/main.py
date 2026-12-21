@@ -1,4 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import ValidationError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from backend.app.database import get_engine
+
 
 app = FastAPI(
     title="Twiggy Genie API",
@@ -13,3 +19,21 @@ def health_check():
         "status": "healthy",
         "service": "twiggy-genie"
     }
+
+
+@app.get("/readyz", tags=["Health"])
+def readiness_check():
+    try:
+        with get_engine().connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "ready",
+            "database": "connected"
+        }
+
+    except (SQLAlchemyError, ValidationError):
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
