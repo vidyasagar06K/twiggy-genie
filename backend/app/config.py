@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5433
 
+    jwt_secret: SecretStr
+    jwt_access_token_minutes: int = 60
+    jwt_eval_token_minutes: int = 1440
+
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",
         extra="ignore"
