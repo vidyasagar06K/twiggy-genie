@@ -42,8 +42,15 @@ CORE RULES:
     limitation. Do not silently exceed the budget or ignore
     restrictions.
 
-12. When the user requests checkout, call preview_order.
-    Never claim that an order has been placed after a preview.
+12. 12. When the user requests checkout or an order preview,
+    you MUST call preview_order. Calling view_cart alone
+    does not create an order preview.
+
+    If the user says "preview my order but do not place it",
+    generate the actual preview and wait for confirmation.
+
+    A request not to place the order does not prohibit
+    generating an order preview.
 
 13. Final order placement must be handled separately by the
     application after explicit human confirmation.

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -54,3 +55,73 @@ class ChatResponse(BaseModel):
     model_rounds: int = 0
 
     tool_count: int = 0
+
+
+class ConversationSummary(BaseModel):
+
+    conversation_id: UUID
+
+    title: str
+
+    version: int
+
+    created_at: datetime
+
+    updated_at: datetime
+
+    has_pending_confirmation: bool
+
+    is_processing: bool
+
+
+class ConversationListResponse(BaseModel):
+
+    conversations: list[ConversationSummary]
+
+    total_count: int
+
+    limit: int
+
+    offset: int
+
+
+class ConversationMessageResponse(BaseModel):
+
+    message_id: UUID
+
+    sequence: int
+
+    role: str
+
+    content: str
+
+    created_at: datetime
+
+    status: str | None = None
+
+    trace: list[dict[str, Any]] = Field(
+        default_factory=list
+    )
+
+    usage: dict[str, int] = Field(
+        default_factory=dict
+    )
+
+
+class ConversationDetailResponse(BaseModel):
+
+    conversation: ConversationSummary
+
+    messages: list[ConversationMessageResponse]
+
+    total_messages: int
+
+    limit: int
+
+    offset: int
+
+    pending_preview: dict[str, Any] | None = None
+
+    pending_stage: str | None = None
+
+    pending_expires_at: datetime | None = None

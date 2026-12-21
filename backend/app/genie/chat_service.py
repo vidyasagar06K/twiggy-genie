@@ -30,6 +30,16 @@ from backend.app.schemas.genie import (
     ChatResponse
 )
 
+from backend.app.genie.order_commands import (
+    parse_order_command,
+    execute_order_command
+)
+
+from backend.app.genie.checkout_commands import (
+    is_checkout_preview_request,
+    execute_checkout_preview
+)
+
 
 APPROVAL_MESSAGES = frozenset({
     "yes",
@@ -228,6 +238,8 @@ async def handle_approval(
 
     outcome = data.get("outcome")
 
+    # High-value order confirmation.
+
     if outcome == "additional_confirmation_required":
 
         if lease.pending_stage != "INITIAL":
@@ -277,6 +289,8 @@ async def handle_approval(
         )
 
         return result
+
+    # Successfully placed order.
 
     if outcome == "placed":
 
@@ -333,6 +347,9 @@ async def handle_chat(
         request.message
     )
 
+    # Retrieve and lock the conversation state
+    # for the current processing turn.
+
     lease = await run_in_threadpool(
         begin_turn,
         user_id,
@@ -347,6 +364,8 @@ async def handle_chat(
     try:
 
         async with asyncio.timeout(120):
+
+            # Handle explicit refusal of a pending preview.
 
             if (
                 normalize_message(request.message)
@@ -364,6 +383,8 @@ async def handle_chat(
 
                 async with connect_genie_mcp(token) as mcp:
 
+                    # Explicit human order confirmation.
+
                     if approval:
 
                         result = await handle_approval(
@@ -374,11 +395,41 @@ async def handle_chat(
 
                     else:
 
-                        result = await run_agent_turn(
-                            mcp=mcp,
-                            user_message=request.message,
-                            history=lease.history
+                        # Check for controlled tracking
+                        # or cancellation commands.
+
+                        command = parse_order_command(
+                            request.message
                         )
+
+                        if command is not None:
+
+                            result = (
+                                await execute_order_command(
+                                    mcp=mcp,
+                                    user_id=user_id,
+                                    conversation_id=(
+                                        lease.conversation_id
+                                    ),
+                                    command=command,
+                                    had_pending_preview=bool(
+                                        lease.pending_ciphertext
+                                    )
+                                )
+                            )
+
+                        else:
+
+                            # Process other natural-language
+                            # requests using LangGraph.
+
+                            result = await run_agent_turn(
+                                mcp=mcp,
+                                user_message=request.message,
+                                history=lease.history
+                            )
+
+        # Prepare the persistent confirmation state.
 
         pending_ciphertext = None
 
@@ -414,6 +465,9 @@ async def handle_chat(
 
             else:
 
+                # Encrypt the confirmation credential
+                # before storing it in PostgreSQL.
+
                 pending_ciphertext = cipher.encrypt(
                     result.pending.confirmation_id.encode()
                 ).decode()
@@ -428,6 +482,9 @@ async def handle_chat(
                     == "awaiting_additional_confirmation"
                     else "INITIAL"
                 )
+
+        # Persist the user message, assistant response,
+        # trace, token usage and pending approval state.
 
         version = await run_in_threadpool(
             finish_turn,
@@ -459,6 +516,8 @@ async def handle_chat(
         )
 
     finally:
+
+        # Release the processing lease if the turn failed.
 
         if not finished:
 

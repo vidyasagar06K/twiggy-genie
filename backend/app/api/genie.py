@@ -1,23 +1,35 @@
 import logging
 
+from uuid import UUID
+
 from fastapi import (
     APIRouter,
     Depends,
     Header,
-    HTTPException
+    HTTPException,
+    Query,
+    Response
 )
 
 from backend.app.auth.dependencies import get_current_user
 from backend.app.models import User
 
 from backend.app.genie.chat_service import handle_chat
+
 from backend.app.genie.conversation_store import (
     ConversationError
 )
 
+from backend.app.genie.conversation_reader import (
+    list_conversations,
+    get_conversation
+)
+
 from backend.app.schemas.genie import (
     ChatRequest,
-    ChatResponse
+    ChatResponse,
+    ConversationListResponse,
+    ConversationDetailResponse
 )
 
 
@@ -89,4 +101,55 @@ async def chat_endpoint(
                 "Check your cart and order history "
                 "before retrying."
             )
+        ) from None
+
+
+@router.get(
+    "/conversations",
+    response_model=ConversationListResponse
+)
+def conversations_endpoint(
+    response: Response,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_user)
+) -> ConversationListResponse:
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return list_conversations(
+        user_id=user.id,
+        limit=limit,
+        offset=offset
+    )
+
+
+@router.get(
+    "/conversations/{conversation_id}",
+    response_model=ConversationDetailResponse
+)
+def conversation_detail_endpoint(
+    conversation_id: UUID,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    user: User = Depends(get_current_user)
+) -> ConversationDetailResponse:
+
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+
+        return get_conversation(
+            user_id=user.id,
+            conversation_id=conversation_id,
+            limit=limit,
+            offset=offset
+        )
+
+    except ConversationError as error:
+
+        raise HTTPException(
+            status_code=error.status_code,
+            detail=str(error)
         ) from None
