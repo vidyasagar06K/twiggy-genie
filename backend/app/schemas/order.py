@@ -113,3 +113,31 @@ class PlaceOrderResponse(BaseModel):
     expires_at: datetime | None = None
 
     cart: CartResponse | None = None
+
+class OrderTrackingResponse(OrderResponse):
+
+    can_cancel: bool
+
+    simulation_delivery_at: datetime | None
+
+    remaining_simulation_seconds: int
+
+    next_status: OrderStatus | None = None
+    next_status_at: datetime | None = None
+
+
+class CancelOrderRequest(BaseModel):
+
+    reason: str | None = Field(
+        default=None,
+        max_length=250,
+    )
+
+
+class OrderHistoryResponse(BaseModel):
+
+    orders: list[OrderTrackingResponse]
+
+    total_count: int
+    limit: int
+    offset: int
